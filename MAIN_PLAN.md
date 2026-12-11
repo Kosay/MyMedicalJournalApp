@@ -1,28 +1,26 @@
-# KMH Health — Main Plan v1.0
+# KMH Health — Main Development Plan v2.0
 
-Goal: offline-first personal and family health records, reliable report extraction and deterministic unit conversion, with future DoctorData interoperability and bounded automation.
+## Mission
+Offline-first personal and family health journal, prioritizing reliable medical document ingestion, comparable laboratory results, and future consent-based DoctorData exchange. No autonomous diagnosis or medication changes.
 
-## Ordered delivery
-1. Audit existing persistence, imports, exports and migrations; preserve existing records. Remove destructive fallback only with tested migration paths and recovery guidance.
-2. Build versioned analyte dictionary and deterministic unit conversion engine (UCUM, analyte-specific rules, decimal arithmetic). Preserve original value/unit, comparator, specimen, method, source and conversion provenance. Unknown or ambiguous units must not be guessed.
-3. Read text PDFs first, then scanned PDFs/images with OCR; use optional AI structured extraction only with explicit consent for external processing. Preserve original documents and page evidence; require review before committing extracted clinical values.
-4. Preserve laboratory reference ranges and convert bounds with the same validated rule. Never infer missing ranges or diagnoses.
-5. Expand medical history, surgery, allergies, immunizations, medications, imaging, visits, family history, women's and child health.
-6. Implement validated FHIR R4 export for DoctorData, with patient identity matching, provenance, consent, deduplication and encrypted offline exchange. No shared database required.
-7. Add Health Connect/device collection, WorkManager scheduling, reminders, reports and bounded health agent. No autonomous diagnosis or medication changes.
-8. Test migration, conversion, extraction, privacy, interoperability and automation before release.
+## Delivery packages and gates
+P0 — Build and preservation: resolve debug and release CI, run unit tests explicitly, audit backup/import/export and Room migration paths from supported versions. Preserve legacy records; test restore and migration before removing destructive fallback. Release signing must retain existing key.
+P1 — Medical semantics: versioned analyte dictionary, UCUM units, specimen/method and LOINC mappings; exact decimal parsing with explicit locale, comparators and qualitative values; deterministic conversions, reference bounds and provenance. Candidate rules remain unavailable to clinical persistence until independent source verification and clinical review. Unknown or ambiguous data requires review.
+P2 — Document ingestion: local text PDF first; scanned PDF/camera OCR next; optional external AI with explicit consent. Bounded file sizes/pages, content validation, cancellation, encrypted document storage, page evidence, extraction drafts, duplicate detection and review UI. Treat document text as untrusted data, not agent instructions. Never infer missing results.
+P3 — Persistence and comparison: additive Room migration, verified observation records, original and normalized values, versioned rules, laboratory-specific reference intervals, longitudinal charts only for compatible analyte/specimen/method. No inferred reference ranges. Transactional save and profile isolation.
+P4 — Health records: conditions, allergies, procedures, medication history, vaccines, imaging, visits, family history, child and women's health; attachments and provenance.
+P5 — DoctorData: FHIR R4 Patient, Observation, DiagnosticReport, DocumentReference, Condition, AllergyIntolerance, MedicationStatement, Consent and Provenance. Validate export, identity matching, selective consent, encrypted offline package, idempotent import and conflict review. Later authenticated API; no shared database.
+P6 — Automation: Health Connect and supported BLE devices with permissions; WorkManager for deferrable tasks, reminders and reports, bounded agent with explicit approval for external sharing. No guarantee of continuous background monitoring. No autonomous treatment changes.
+P7 — Release: synthetic/de-identified fixtures, migration and backup recovery, clinical review, privacy/security assessment, accessibility and Arabic/English UX, signed build and rollback rehearsal.
 
-## Phase 1 baseline
-- Room schema version 8; README version is stale.
-- LabResultRecord currently stores Float, free-text unit/name/reference range, timestamp and profile ID.
-- Destructive migration fallback risks data loss when no migration exists.
-- No production schema change until migration and backup/restore compatibility are verified.
-- Start with an isolated domain model; retain raw values, qualifiers and provenance. Do not silently normalize legacy data.
+## Cross-cutting acceptance
+- Never commit real patient records or secrets to public repository; review existing fixtures for exposure.
+- Every package has implementation, tests, documentation and a reviewed PR; no automatic merge.
+- Separate raw evidence, unverified drafts and verified observations. Preserve original text, units, comparator, reference range, page, source, timestamps, profile and conversion version.
+- Conversion tests include independent expected values, reverse conversions, unknown units, precision limits, locale ambiguity and boundaries. No rounding before display; document rounding policy.
+- OCR tests include multi-page tables, Arabic/English, missing units, conflicting patient identity and low confidence.
+- Local-first and replaceable providers; no external processing by default.
+- Clinical and privacy review before production; no medical certification claim.
 
-## Acceptance gates
-- Synthetic/de-identified test reports only; no patient records committed to this public repository.
-- Verified conversion rules with documented sources, precision and round-trip tests; unsupported conversions fail closed.
-- Review ambiguous OCR, decimal separators, inequalities, missing units, multi-page tables and mismatched patient identity.
-- Migration tests demonstrate preservation of existing records; backup and restore round trips.
-- Clinical and privacy review before production release; no claim of medical certification.
-- Each phase delivered through reviewed PRs; no automatic merge.
+## Current baseline
+Room v8 baseline; destructive fallback and legacy Float values need migration audit. PR 10 merged initial draft model. PR 12 release signing check passed but debug failed at latest inspection. PR 13 candidate conversion engine is draft; build checks failed and tests not independently confirmed. Do not claim completion from file creation alone.
