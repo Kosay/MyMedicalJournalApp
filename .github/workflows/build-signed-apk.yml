@@ -40,7 +40,10 @@ jobs:
             base64 -d debug.keystore.base64 > debug.keystore
             echo "Debug keystore decoded from debug.keystore.base64"
           else
-            echo "No debug.keystore.base64 found, using default debug keystore"
+            if [ ! -f debug.keystore ]; then
+              keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            fi
+            echo "Debug-only keystore available"
           fi
 
       - name: Verify Gradle version
@@ -56,6 +59,17 @@ jobs:
           curl -sL "https://dl.google.com/dl/android/maven2/com/google/devtools/ksp/symbol-processing-gradle-plugin/maven-metadata.xml" \
             | grep -oP '(?<=<version>)[^<]+' | sort -V | tail -20 \
             || echo "Google Maven fetch failed"
+
+      - name: Run debug unit tests
+        run: gradle :app:testDebugUnitTest --no-daemon
+
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-unit-tests-${{ github.run_id }}
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
 
       - name: Build signed debug APK
         run: gradle assembleDebug --no-daemon
