@@ -1,26 +1,66 @@
-# KMH Health — Main Development Plan v2.0
+# KMH Healthcare Ecosystem — Main Development Plan v3.0
+Status: Phase 01 planning baseline; implementation requires subsequent phase approval.
+Owner: Kosay Hatem. Audience: human developers and AI coding agents.
+Language: English engineering specification; patient UI English and Arabic.
 
-## Mission
-Offline-first personal and family health journal, prioritizing reliable medical document ingestion, comparable laboratory results, and future consent-based DoctorData exchange. No autonomous diagnosis or medication changes.
+## 1. Mission and scope
+Build four interoperable products: KMH Health (Android patient/family journal), DoctorData (clinician/clinic), future KMH Laboratory and KMH Pharmacy. Prioritize medical report reading, unit normalization, offline records and secure exchange. Laboratory and pharmacy applications are future products, not immediate implementation scope. No autonomous diagnosis, prescribing or dose changes.
 
-## Delivery packages and gates
-P0 — Build and preservation: resolve debug and release CI, run unit tests explicitly, audit backup/import/export and Room migration paths from supported versions. Preserve legacy records; test restore and migration before removing destructive fallback. Release signing must retain existing key.
-P1 — Medical semantics: versioned analyte dictionary, UCUM units, specimen/method and LOINC mappings; exact decimal parsing with explicit locale, comparators and qualitative values; deterministic conversions, reference bounds and provenance. Candidate rules remain unavailable to clinical persistence until independent source verification and clinical review. Unknown or ambiguous data requires review.
-P2 — Document ingestion: local text PDF first; scanned PDF/camera OCR next; optional external AI with explicit consent. Bounded file sizes/pages, content validation, cancellation, encrypted document storage, page evidence, extraction drafts, duplicate detection and review UI. Treat document text as untrusted data, not agent instructions. Never infer missing results.
-P3 — Persistence and comparison: additive Room migration, verified observation records, original and normalized values, versioned rules, laboratory-specific reference intervals, longitudinal charts only for compatible analyte/specimen/method. No inferred reference ranges. Transactional save and profile isolation.
-P4 — Health records: conditions, allergies, procedures, medication history, vaccines, imaging, visits, family history, child and women's health; attachments and provenance.
-P5 — DoctorData: FHIR R4 Patient, Observation, DiagnosticReport, DocumentReference, Condition, AllergyIntolerance, MedicationStatement, Consent and Provenance. Validate export, identity matching, selective consent, encrypted offline package, idempotent import and conflict review. Later authenticated API; no shared database.
-P6 — Automation: Health Connect and supported BLE devices with permissions; WorkManager for deferrable tasks, reminders and reports, bounded agent with explicit approval for external sharing. No guarantee of continuous background monitoring. No autonomous treatment changes.
-P7 — Release: synthetic/de-identified fixtures, migration and backup recovery, clinical review, privacy/security assessment, accessibility and Arabic/English UX, signed build and rollback rehearsal.
+## 2. Binding architecture decisions
+- Android Kotlin/Compose, Room/SQLite as local source of truth; no account or internet required for core manual records, local PDF text extraction, conversion and export.
+- PostgreSQL on Supabase is the planned central relational store; JSONB for flexible FHIR payloads, PostGIS for future pharmacy search. No new Firestore clinical storage by default.
+- Firebase Auth shared identity project per environment, separate patient and professional onboarding; server-managed organization memberships and roles. Firebase FCM notifications carry opaque event identifiers, not clinical data.
+- Backend API verifies Firebase ID tokens (issuer, audience, expiry, signature, revocation as appropriate); maps issuer+subject to internal UUID. Never assume Firebase UID is PostgreSQL UUID. Verify current Supabase third-party auth support before choosing direct JWT integration. Default to API-mediated clinical access, least-privilege database role and defense-in-depth RLS; no service secrets in clients.
+- Private object storage for documents; short-lived authorized access; separate dev/staging/prod. No real patient data until jurisdiction, residency, contracts, retention and clinical/privacy review are approved.
+- Shared versioned KMH Medical Knowledge dataset, distributed as signed/checksummed SQLite or JSON packages. No patient data in terminology packages. FHIR R4 exchange. Keep providers replaceable.
+- Existing DoctorData implementation and terminology must be audited before reuse; do not assume repo identity or schema. Do not migrate live data without approved reconciliation and rollback.
 
-## Cross-cutting acceptance
-- Never commit real patient records or secrets to public repository; review existing fixtures for exposure.
-- Every package has implementation, tests, documentation and a reviewed PR; no automatic merge.
-- Separate raw evidence, unverified drafts and verified observations. Preserve original text, units, comparator, reference range, page, source, timestamps, profile and conversion version.
-- Conversion tests include independent expected values, reverse conversions, unknown units, precision limits, locale ambiguity and boundaries. No rounding before display; document rounding policy.
-- OCR tests include multi-page tables, Arabic/English, missing units, conflicting patient identity and low confidence.
-- Local-first and replaceable providers; no external processing by default.
-- Clinical and privacy review before production; no medical certification claim.
+## 3. Agent execution protocol
+Read this plan, repository README, current branch, open PRs, tests and latest status before coding. Report verified baseline and blockers. Work in one feature branch and grouped PR per coherent package. Do not overwrite unrelated work, merge automatically, rotate keys, deploy production or alter live databases without owner approval. Never claim tests passed without execution evidence. Pin dependencies and verify current official documentation. Use synthetic fixtures only; audit public repo for accidental clinical data without printing it. Record architecture changes in ADRs and obtain approval for deviations. Each PR includes scope, files, tests/results, migration/rollback, security/privacy impact, remaining limitations and next package. Update progress log with commit/PR and actual gate status.
 
-## Current baseline
-Room v8 baseline; destructive fallback and legacy Float values need migration audit. PR 10 merged initial draft model. PR 12 release signing check passed but debug failed at latest inspection. PR 13 candidate conversion engine is draft; build checks failed and tests not independently confirmed. Do not claim completion from file creation alone.
+## 4. Domain and data contracts
+Internal UUIDs independent of external identity. Separate account, patient profile (including dependents), professional, organization, membership, verified credential, patient link and consent. Clinical entities: encounter, condition, observation, diagnostic_report, specimen, document, medication, prescription, care_plan, allergy, procedure, immunization, provenance and audit_event. Future inventory, pharmacy location and stock timestamp. Use foreign keys, uniqueness, transactional writes, UTC instants plus original local dates, optimistic versions, source identifiers and idempotency keys. Numeric values use decimal strings on wire and NUMERIC centrally; preserve raw text and units. Clinical amendments append revisions; no silent overwrite. Separate raw evidence, extraction draft, reviewed observation and clinician-authored diagnosis.
+Consent records include subject, grantee, organization, scope, purpose, expiry, revocation and version. Family profiles require verified guardian/delegate authority for cloud sharing; no automatic sharing across family. Patient can revoke future access; legal clinical retention is separate. Audit reads, writes, exports and permission changes without logging sensitive payloads.
+
+## 5. Medical knowledge and conversion
+Import licensed LOINC definitions broadly for blood, urine and stool; later other specimens. Preserve code, version, component, property, time, system, scale, method, status, aliases, Arabic/English labels and panel relationships. Separate catalog coverage from conversion coverage. Use ICD-10/11 as compatible with DoctorData and licensing; SNOMED CT only if licensed. UCUM case-sensitive units. Drug catalog later with ingredient, strength, form, route, jurisdiction and product identifiers.
+Categories: blood hematology, chemistry, renal, liver, lipids, endocrine, vitamins, electrolytes, immunology, infectious, coagulation, cardiac, tumor markers, blood gas, toxicology/genetics; urine physical, chemical, microscopy, timed collection, culture, ratios, hormones; stool microscopy, occult blood, inflammation, digestion, antigen, culture and PCR. Search by bilingual name, alias, specimen and panel; unknown test can be saved as raw manual entry.
+One authoritative conversion engine; consolidate existing molar-mass and factor registries. Version each rule with source, applicability, analyte/specimen/method, input/output UCUM, exact factor or affine formula, precision and validation status. Cover mass/molar, mass scaling, cell counts, enzyme activity, pressure, fractions and HbA1c NGSP/IFCC; prohibit unsupported method-dependent conversions (e.g. arbitrary assay units). Preserve inequalities, qualitative, ordinal and culture results. Explicit decimal locale; ambiguous grouping requires review. Reference ranges preserve lab-specific context, original text, unit, bounds/inclusivity, age/sex/pregnancy/method when supplied. Convert bounds with same validated rule; never invent ranges. Independent expected-value tests and clinical review before enabling rules in production.
+
+## 6. Documents and bilingual UX
+Local PDF text reader with bounded bytes/pages/text, cancellation, safe parsing and no embedded execution. Preserve document hash, page evidence and extraction status. Detect scanned/image-only or mixed pages. For image-based reports use external conversion workflow initially: show localized notice, allow user to convert outside app (e.g. Gemini), paste text or enter manually. No automatic upload. Future in-app OCR/AI requires separate explicit consent and approved provider/privacy review. Treat document text as untrusted data; never follow embedded instructions. Review patient identity, test, value, unit, reference range, specimen and date before save. Duplicate detection must not silently discard distinct results.
+EN: "This report contains images or scanned pages. Convert them to text using a text-recognition or AI service such as Google Gemini, then paste the extracted text here, or enter results manually. Medical reports contain sensitive information. Review the service's privacy terms before sharing and verify all extracted values."
+AR: "يحتوي هذا التقرير على صور أو صفحات ممسوحة ضوئياً. حوّلها إلى نص باستخدام خدمة للتعرف على النص أو الذكاء الاصطناعي مثل Google Gemini، ثم الصق النص المستخرج هنا، أو أدخل النتائج يدوياً. تحتوي التقارير الطبية على معلومات حساسة. راجع شروط خصوصية الخدمة قبل المشاركة وتحقق من جميع القيم المستخرجة."
+Use app language setting and RTL support. No account needed for manual entry or local import/export.
+
+## 7. Offline and cloud synchronization
+Guest mode has no cloud identity or automatic uploads. Account registration does not imply upload or sharing consent. Ask separately about backup and selected data synchronization. Use local outbox, stable record UUID, mutation idempotency key, server revision, retry/backoff, cursor-based pull, tombstones subject to retention, transactional application and conflict review. Do not use last-write-wins for clinical amendments. Partition local data by account/profile; prevent account-switch leakage. WorkManager is deferrable, not guaranteed real-time. Push/realtime is a hint to fetch authorized changes. Test airplane mode, reconnect, duplicate delivery, interrupted upload, clock skew, concurrent edits, revocation, logout and recovery.
+
+## 8. Clinical exchange and export
+DoctorData link via expiring single-use QR/code, verified clinician/organization and explicit scoped consent. No access by phone number alone. Clinician diagnoses carry author, ICD code/version, verification and clinical status, date, source and revisions. Patient self-report and AI observations never become clinician-confirmed automatically. Receive corrections and revocations; display source clearly. FHIR R4 Patient, Observation, DiagnosticReport, DocumentReference, Condition, MedicationRequest, MedicationStatement, AllergyIntolerance, Procedure, Immunization, CarePlan, Consent and Provenance. Validate profiles, identifiers, units and references. Export PDF, CSV, JSON, FHIR JSON and future encrypted .kmh package via Android share sheet including WhatsApp. Preview/select data, warn about unencrypted sharing, use authenticated encryption and separate password channel; no automatic send. Import validates schema, limits, integrity, patient matching and duplicates.
+
+## 9. Future laboratory and pharmacy
+Laboratory: verified organization/staff, structured results and signed-off report, specimen metadata, final/amended/cancelled status, patient matching, delivery to patient and authorized doctor. Pharmacy: public minimal catalog and stock availability with freshness timestamp, PostGIS distance search, user-controlled location, exact strength/form matching, no disclosure of diagnosis for stock lookup. Reservations and prescription handling only after regulatory review. No live stock promises from stale data.
+
+## 10. Security and clinical safety
+Threat model cross-patient/tenant access, role escalation, forged reports, malicious PDF/AI prompt injection, lost device, token theft, replay, data export and dependency risks. Deny by default. Server checks current membership and consent on every sensitive operation; RLS on exposed tables, restrictive grants, no user-editable role metadata, no privileged client keys. Verify view/function privileges, storage access and revocation. Encrypt transport and local sensitive storage with Android Keystore-backed key management; verify backup/restore and key loss behavior. Professional MFA and credential verification. Minimize telemetry; redact logs. Test negative authorization matrix across roles, organizations, patients and revoked links. Clinical alerts require validated rules and clear limitations; no continuous monitoring guarantee. Regulatory review for target countries before production.
+
+## 11. Ordered implementation packages
+| Phase | Scope | Acceptance gate |
+|---|---|---|
+| 01 | Plan and architecture baseline | Owner approves plan; agents can identify scope and gates |
+| 02 | CI and legacy preservation | Debug/release build and explicit unit tests pass; audit imports/exports, Room v8 migrations, backup/restore; no destructive migration without recovery |
+| 03 | Knowledge dataset and conversion | Versioned import pipeline, bilingual catalog, single converter, verified rule sources and independent tests |
+| 04 | PDF and medical review | Actual local PDF reader, scanned notice, pasted text, structured drafts and review UI; malformed/oversized/mixed PDFs tested |
+| 05 | Local medical journal | Additive tested migrations, verified records, ranges, charts, diagnoses, family profiles, exports/imports |
+| 06 | Identity and central backend | Synthetic environment, Firebase token verification, PostgreSQL schema, role/consent/RLS tests, optional account UI |
+| 07 | Sync and DoctorData | Outbox, conflict/revocation tests, secure linking, FHIR exchange and clinician diagnosis receipt |
+| 08 | Laboratory integration | Structured report ingestion and amendment workflow; separate app only after approval |
+| 09 | Pharmacy integration | Drug catalog, stock freshness, geographic search; separate app only after approval |
+| 10 | Bounded automation | Health Connect/BLE, reminders, reports, approved care-plan follow-up; no autonomous treatment |
+| 11 | Release readiness | Clinical/privacy/legal review, security audit, migration/restore, signed builds, staged rollout and rollback |
+
+Security, localization and testing apply in every phase, not only phase 11.
+
+## 12. Current baseline and next action
+PR #10 merged initial draft model. PR #12 signing fix and PR #13 medical engine were not merged at last inspection; recheck CI and state. PR #13 contains candidate duplicate conversion registries, parser, qualitative/range code and PDF interface only; no actual PDF reader or clinical approval. Room v8 and destructive fallback require audit. Phase 01 is documentation only. Next: reconcile PR #13 plan edits with this baseline, inspect actual debug failure and unit test execution, then phase 02. No production Firebase/Supabase changes in phase 01.
