@@ -1,3 +1,5 @@
+> **V4.0 planning baseline (2026-12-27):** See [KMH Healthcare Ecosystem Master Plan V4.0](docs/kmh-v4/MASTER_PLAN.md) and [repository reconciliation](docs/kmh-v4/RECONCILIATION.md). Existing content below describes legacy/current-state behavior; V4.0 governs future design. Do not merge, deploy (including previews), execute production commands or modify production data without explicit owner approval. Implementation requires scoped approval; preserve existing data and features.
+
 # KMH Healthcare Ecosystem — Main Development Plan v3.0
 Status: Phase 01 planning baseline; implementation requires subsequent phase approval.
 Owner: Kosay Hatem. Audience: human developers and AI coding agents.

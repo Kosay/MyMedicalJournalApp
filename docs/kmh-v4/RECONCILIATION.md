@@ -1,0 +1,21 @@
+# MyMedicalJournalApp — V4.0 repository reconciliation
+Read [master plan](MASTER_PLAN.md). Source baseline main commit 47e8ac75ae9ce23f7af5fd8ab64a91ea8a84c496, tree 4c4443fb2d8742883fa9d01eac83f1615881c3d9; examined 2026-12-27 via GitHub. Planning review only, not executed tests.
+
+| Existing evidence | V4.0 disposition |
+|---|---|
+| MAIN_PLAN.md v3 | Preserve medical terminology, independent clinical validation, local PDF text, FHIR, provenance, guest/local, consent, family, role and sync guidance; supersede Firebase Auth target with Supabase Auth; phase numbers replaced by roadmap; no in-app OCR/vision in scope, Arabic-only scanned text notice, no automatic upload. |
+| plan.md | Historic free/premium expansion: lab OCR feature explicitly rejected; Health Connect/BLE, optional caregiver/alerts and analytics retained as later candidate subject to safety; no paywall for basic connected-doctor sync, core records/export retained; KMH subscription replaces BYOK in commercial target. |
+| README.md | Existing Room/Compose offline tracker, bilingual, family and appointment/reminder, backup/exports and Gemini/OpenAI BYOK. Room v6 statement stale (actual v8); preserve source behavior until reviewed transition; existing personal calendar is not clinic booking. |
+| docs/phase02-data-preservation.md, app/src/main/java/com/example/data/AppDatabase.kt | Open preservation gate: 16 entities, Room v8 with 2→8 migration edges, exportSchema=false and fallbackToDestructiveMigration(). Verify installed v1, schemas and backups before changing. Remove destructive fallback only after complete recovery/upgrade tests; no production release with silent destructive migration. |
+| data/Entities.kt, Dao.kt, Repository.kt | Preserve BP, weight, meds, symptoms, sleep, lab results, lifestyle, attachments, emergency info, glucose, mood, dose, family, appointments, height, period rows. Legacy Float values remain original, future decimal additive. Local numeric IDs and profileId=0 main user mapped without collisions. |
+| ui/HealthViewModel.kt, ui/screens/MainScreen.kt | Large existing files; staged characterized extraction, no rewrite. Preserve StateFlow profile filtering, charting, reminders, export/ZIP/import, Drive backup/restore, personal calendar, settings, chat; review actual token/key protection before cloud design. |
+| Existing personal appointments | Maintain add/edit/delete/complete on local personal entries. Separate read-only released clinic appointment DTO. No booking endpoint or clinic scheduling write for patients. |
+| Existing share/export and potential fixture paths | Preserve JSON, TXT, CSV, PDF, ZIP, WhatsApp/Android share, attachments and original formats. Verify patient/profile matching and no silent discard. Audit suspicious fixture paths without exposing content; do not copy clinical data to docs, test fixtures or prompts. |
+| .github/workflows/build-signed-apk.yml | Main/master/claude branches and PR triggers; current branch docs-only name outside push filters; no PR or workflow dispatch. APK upgrade signing key continuity vital. |
+| Open draft PR #13 | Candidate medical analyte/unit registries, parser, qualifying range models, PDF reader interface and tests; no actual reader implementation; overlapping factor/molar-mass rules require one verified authoritative rule set. Preserve branch; evaluate independently before adoption; no automatic merge. |
+
+## Preservation special requirements
+Guest mode stays entirely local, consent not inferred from account. Free basic linked synchronization independent of premium. Preserve existing backups and supported exports; no forced upgrade, account, provider or upload. Existing Google Drive backup is not clinic sync; evaluate credentials/consent in separate task. Any paid feature transition preserves data/export. No OCR or image-to-text processing by app even if prior v3 describes possible future; require separate owner change if ever reconsidered. Source clinical alerts remain subject to validation; do not advertise continuous monitoring or autonomous medical care.
+ 
+## Review limitations
+No production, real health data, source changes, APK builds or tests run. Existing docs untouched except navigation notes if added. No independent clinical reference verification; no signing key read/rotation. The task bundle is proposed, not implemented.
